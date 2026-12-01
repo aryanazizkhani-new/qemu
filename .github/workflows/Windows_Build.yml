@@ -87,10 +87,71 @@ jobs:
           mkdir -p release
           cp "$EXE" release/qemu-system-arm.exe
 
+      - name: Collect required DLL dependencies
+        shell: msys2 {0}
+        run: |
+          set -e
+
+          EXE="release/qemu-system-arm.exe"
+          DLL_DIR="/mingw64/bin"
+
+          echo "Scanning DLL dependencies..."
+
+          if [ ! -f "$EXE" ]; then
+            echo "ERROR: QEMU executable not found!"
+            exit 1
+          fi
+
+          declare -A COPIED
+          QUEUE=("$EXE")
+
+          while [ ${#QUEUE[@]} -gt 0 ]; do
+            CURRENT="${QUEUE[0]}"
+            QUEUE=("${QUEUE[@]:1}")
+
+            DEPS=$(ldd "$CURRENT" 2>/dev/null || true)
+
+            while IFS= read -r DLL_PATH; do
+              [ -z "$DLL_PATH" ] && continue
+              [ -f "$DLL_PATH" ] || continue
+
+              DLL_NAME=$(basename "$DLL_PATH")
+
+              if [[ "$DLL_PATH" != *"/mingw64/bin/"* ]]; then
+                continue
+              fi
+
+              if [[ -n "${COPIED[$DLL_NAME]+x}" ]]; then
+                continue
+              fi
+
+              COPIED["$DLL_NAME"]=1
+
+              echo "Copying: $DLL_NAME"
+
+              cp -f "$DLL_PATH" release/
+
+              QUEUE+=("$DLL_PATH")
+
+            done < <(
+              echo "$DEPS" |
+              awk '{ for (i=1;i<=NF;i++) if ($i ~ /^\//) print $i }' |
+              sort -u
+            )
+          done
+
+          echo ""
+          echo "Collected DLL files:"
+          ls -lh release/*.dll || true
+
+          echo ""
+          echo "Final package:"
+          ls -lh release/
+
       - name: Upload Windows Emulator
         uses: actions/upload-artifact@v4
         with:
           name: Pooya-RH64-QEMU-Windows-x64
-          path: release/qemu-system-arm.exe
+          path: release/
           if-no-files-found: error
           retention-days: 7
