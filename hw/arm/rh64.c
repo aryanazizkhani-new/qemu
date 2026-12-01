@@ -1,6 +1,6 @@
 
 #include "qemu/osdep.h"
-#include "hw/boards.h"
+#include "system/system.h"
 #include "qemu/module.h"
 
 static void rh64_init(MachineState *machine)
