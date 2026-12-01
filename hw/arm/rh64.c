@@ -1,10 +1,11 @@
+
 #include "qemu/osdep.h"
-#include "hw/boards.h"
+#include "hw/core/boards.h"
 #include "qemu/module.h"
 
 static void rh64_init(MachineState *machine)
 {
-    /* Pooya RH-64 initialization */
+    /* RH-64 initialization */
 }
 
 static void rh64_machine_class_init(MachineClass *mc)
