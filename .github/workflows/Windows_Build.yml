@@ -45,7 +45,7 @@ jobs:
             mingw-w64-x86_64-SDL2
             mingw-w64-x86_64-zstd
 
-      - name: Configure QEMU for Windows ARM
+      - name: Configure QEMU
         shell: msys2 {0}
         run: |
           ./configure \
@@ -63,15 +63,31 @@ jobs:
         run: |
           make -j2
 
-      - name: Verify executable
+      - name: Find and verify QEMU executable
         shell: msys2 {0}
         run: |
-          ./qemu-system-arm.exe --version
+          echo "Searching for qemu-system-arm.exe..."
 
-      - name: Upload Windows ARM Emulator
+          EXE=$(find . -type f -name "qemu-system-arm.exe" -print -quit)
+
+          if [ -z "$EXE" ]; then
+            echo "ERROR: qemu-system-arm.exe was not found!"
+            echo "Searching for executable files:"
+            find . -type f -name "*.exe"
+            exit 1
+          fi
+
+          echo "Found executable: $EXE"
+
+          "$EXE" --version
+
+          mkdir -p release
+          cp "$EXE" release/qemu-system-arm.exe
+
+      - name: Upload Windows Emulator
         uses: actions/upload-artifact@v4
         with:
           name: Pooya-RH64-QEMU-Windows-x64
-          path: qemu-system-arm.exe
+          path: release/qemu-system-arm.exe
           if-no-files-found: error
           retention-days: 7
