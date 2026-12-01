@@ -13,7 +13,9 @@ permissions:
 
 jobs:
   build-windows:
+    name: Build Pooya RH64 for Windows x64
     runs-on: windows-latest
+    timeout-minutes: 90
 
     steps:
       - name: Checkout QEMU source
@@ -52,11 +54,12 @@ jobs:
             --target-list=arm-softmmu \
             --prefix=/usr \
             --disable-werror \
+            --disable-plugins \
+            --disable-docs \
             --disable-gtk \
             --disable-sdl \
             --disable-vnc \
-            --disable-curses \
-            --disable-docs
+            --disable-curses
 
       - name: Build QEMU
         shell: msys2 {0}
