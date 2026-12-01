@@ -1,0 +1,77 @@
+
+name: Pooya RH64 - Windows Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout QEMU source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel
+            binutils
+            bison
+            diffutils
+            flex
+            git
+            grep
+            make
+            sed
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-glib2
+            mingw-w64-x86_64-pixman
+            mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-python
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-SDL2
+            mingw-w64-x86_64-zstd
+
+      - name: Configure QEMU for Windows ARM
+        shell: msys2 {0}
+        run: |
+          ./configure \
+            --target-list=arm-softmmu \
+            --prefix=/usr \
+            --disable-werror \
+            --disable-gtk \
+            --disable-sdl \
+            --disable-vnc \
+            --disable-curses \
+            --disable-docs
+
+      - name: Build QEMU
+        shell: msys2 {0}
+        run: |
+          make -j2
+
+      - name: Verify executable
+        shell: msys2 {0}
+        run: |
+          ./qemu-system-arm.exe --version
+
+      - name: Upload Windows ARM Emulator
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pooya-RH64-QEMU-Windows-x64
+          path: qemu-system-arm.exe
+          if-no-files-found: error
+          retention-days: 7
