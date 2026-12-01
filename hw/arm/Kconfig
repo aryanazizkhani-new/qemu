@@ -774,3 +774,8 @@ config AXIADO_EVK
     default y
     depends on TCG && ARM
     select AXIADO_SOC
+
+config RH64
+    bool
+    default y
+    depends on TCG && ARM
